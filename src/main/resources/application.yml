@@ -2,7 +2,36 @@ spring:
   application:
     name: easyracha-api
 
-  # Configuração do Banco de Dados em Memória (H2)
+  # Perfil ativo: use 'dev' para H2 local, 'prod' para MySQL
+  profiles:
+    active: prod
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ConfiguraÃ§Ã£o JWT
+jwt:
+  secret: easyracha-super-secret-key-change-in-production-2024
+  expiration: 86400000 # 24 horas em milissegundos
+
+---
+# Perfil DEV (H2 em memÃ³ria)
+spring:
+  config:
+    activate:
+      on-profile: dev
+
   datasource:
     url: jdbc:h2:mem:easyrachadb
     driver-class-name: org.h2.Driver
@@ -14,17 +43,22 @@ spring:
       enabled: true
       path: /h2-console
 
-  # Configuração do JPA/Hibernate
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
-    hibernate:
-      ddl-auto: update # Cria as tabelas automaticamente baseado no seu código Java
-    show-sql: true # Mostra no console o SQL que o Java está executando
-    properties:
-      hibernate:
-        format_sql: true
+    defer-datasource-initialization: true
 
-# Configuração das rotas do Swagger
-springdoc:
-  swagger-ui:
-    path: /swagger-ui.html
+---
+# Perfil PROD (MySQL)
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/easyracha_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=America/Sao_Paulo&allowPublicKeyRetrieval=true
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root         # altere para seu usuÃ¡rio MySQL
+    password: 8609         # altere para sua senha MySQL
+
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
