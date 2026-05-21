@@ -1,22 +1,65 @@
-# EasyRacha API 🟠⚽
+<div align="center">
 
-A API do **EasyRacha** é o motor back-end desenvolvido em Java com Spring Boot que gerencia partidas de futebol ("rachas"), controla a confirmação de presença (check-in) dos jogadores e automatiza o cálculo do rateio financeiro de forma transparente e segura.
+# 🟠⚽ EasyRacha API - Spring Boot & JPA
 
-## 🚀 Tecnologias e Recursos
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-- **Java 17** & **Spring Boot 3**
-- **Spring Security** com autenticação baseada em **JWT (JSON Web Token)**
-- **Spring Data JPA** para mapeamento objeto-relacional
-- **MySQL 8** (Banco de dados de produção)
-- **H2 Database** (Banco de dados em memória para desenvolvimento/testes rápidos)
-- **Lombok** para redução de código boilerplate
-- **Validation (Jakarta)** para validação de dados de entrada
+Uma API RESTful desenvolvida em **Java** com **Spring Boot** para gerenciar partidas de futebol ("rachas"), controlar a confirmação de presença (check-in) dos jogadores e automatizar o cálculo do rateio financeiro de forma transparente e segura.  
+Ideal para demonstrar a construção de um backend robusto com **arquitetura em camadas**, **segurança JWT stateless** e **persistência em MySQL**.
+
+</div>
 
 ---
 
-## 🛠️ Arquitetura do Sistema
+### ✍🏻 Autor
 
-O back-end foi estruturado seguindo os princípios de **Clean Architecture** e responsabilidade única.
+<div align="center">
+  <img src="https://avatars.githubusercontent.com/u/174385896?v=4" width="200" style="border-radius:50%" alt="Foto de Thales Oliveira"/>
+</div>
+
+<div align="center">
+
+👋 Olá, sou **Thales Oliveira**  
+
+📍 Campina Grande, Paraíba  
+🎓 ADS - UniFacisa (2° Semestre)  
+💼 [LinkedIn](https://www.linkedin.com/in/thalesoliveiras)  
+
+</div>
+
+---
+
+### ✨ Funcionalidades
+
+✔️ **Arquitetura em Camadas**: `Controller`, `Service`, `Repository`, `Model`, `Security`  
+✔️ **Autenticação Stateless**: Login, cadastro e controle de perfil (`ADMIN`/`PLAYER`) via **JWT (JSON Web Token)**  
+✔️ **Gerenciamento de Rachas**: CRUD completo de partidas com controle de data, hora e custo da quadra (Exclusivo para `ADMIN`)  
+✔️ **Check-in Inteligente**: Confirmação de presença do jogador na partida exigindo telefone/WhatsApp de contato  
+✔️ **Privacidade de Dados**: Exibição dos números de contato dos jogadores na lista de rateio de forma restrita, visível **apenas** para administradores (`ADMIN`)  
+✔️ **Controle de Lotação**: Bloqueio automático de novas presenças assim que a partida atinge o limite máximo de vagas definido  
+✔️ **Divisão de Custos Dinâmica**: Cálculo automático e em tempo real do rateio financeiro individual da partida  
+✔️ **Estatísticas Pessoais**: Contador de partidas jogadas e dashboard financeiro no perfil do usuário  
+
+---
+
+### 🛠️ Tecnologias
+
+| Tecnologia            | Finalidade                                                 |
+| --------------------- | ---------------------------------------------------------- |
+| **Java 17**           | Linguagem de programação principal                         |
+| **Spring Boot 3**     | Framework para construção da API RESTful                   |
+| **Spring Security**   | Controle de acesso, CORS e segurança de endpoints           |
+| **JSON Web Token**    | Autenticação stateless baseada em tokens criptografados    |
+| **Spring Data JPA**   | Mapeamento objeto-relacional e queries com o banco         |
+| **MySQL 8**           | Banco de dados físico para produção/persistência           |
+| **H2 Database**       | Banco de dados em memória para desenvolvimento e testes    |
+| **Lombok**            | Redução de código boilerplate (Getters, Setters, etc.)     |
+
+---
+
+### 🛠️ Arquitetura do Sistema
+
+O sistema é estruturado em três camadas distintas para garantir a manutenibilidade e separação de conceitos:
 
 ```mermaid
 graph TD
@@ -46,9 +89,9 @@ graph TD
 
 ---
 
-## 📊 Modelo de Dados (DER)
+### 📊 Modelo de Dados (DER)
 
-Abaixo está a estrutura do banco de dados relacional que sustenta as regras de negócio:
+Abaixo está o Diagrama de Entidade-Relacionamento que sustenta o banco de dados `easyracha_db`:
 
 ```mermaid
 erDiagram
@@ -94,56 +137,47 @@ erDiagram
 
 ---
 
-## ⚙️ Como Executar o Projeto
+### ⚙️ Como Executar o Projeto
 
-O projeto possui dois perfis principais do Spring (Profiles) para execução:
+#### 1. Requisitos Prévios
+- Java JDK 17 instalado.
+- MySQL rodando localmente (para perfil `prod`).
 
-### 1. Requisitos Prévios
-- Java JDK 17 ou superior instalado.
-- Maven (ou usar o Maven Wrapper `./mvnw` incluso).
-- MySQL rodando localmente (para o perfil de produção).
-
-### 2. Configurando o Banco de Dados MySQL (Perfil de Produção - Padrão)
-O banco de dados principal é o MySQL. Certifique-se de que a instância local está rodando nos seguintes parâmetros ou ajuste-os no arquivo `src/main/resources/application.yml`:
-- **Porta:** `3306`
-- **Database:** `easyracha_db` (o Hibernate criará automaticamente caso não exista: `createDatabaseIfNotExist=true`)
+#### 2. Configuração do MySQL
+Certifique-se de que a sua instância local do MySQL está configurada de acordo com as propriedades em `src/main/resources/application.yml`:
+- **Database:** `easyracha_db` (criada automaticamente caso inexistente)
 - **Usuário:** `root`
 - **Senha:** `root`
 
-### 3. Scripts de Execução Rápida
-Criamos scripts utilitários na raiz do projeto para facilitar o seu dia a dia:
+#### 3. Executando por Scripts Rápidos
+Adicionamos scripts utilitários na raiz do projeto para facilitar o desenvolvimento:
+- Run H2 (Em Memória): Executa o script `run.bat`
+- Run MySQL (Produção): Executa o script `run-prod.bat`
+- Compilar: Executa o script `compile.bat`
 
-- **`run.bat`**: Inicia o projeto utilizando o perfil de desenvolvimento em memória (**H2**). Não necessita de MySQL instalado.
-- **`run-prod.bat`**: Inicia o projeto utilizando o perfil de produção (**MySQL**).
-- **`compile.bat`**: Compila e valida o código do projeto.
-- **`package.bat`**: Compila e gera o arquivo `.jar` otimizado para produção.
-
-Ou execute manualmente pelo terminal:
+Ou via terminal convencional:
 ```bash
-# Executar com Perfil MySQL (Prod)
+# Perfil MySQL (Prod)
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=prod
 
-# Executar com Perfil H2 (Dev)
+# Perfil H2 (Dev)
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 ---
 
-## 📡 Endpoints da API
+### 📡 Endpoints da API
 
-A autenticação é feita via Bearer Token JWT no header das requisições: `Authorization: Bearer <seu_token>`.
+A autenticação é feita via Bearer Token JWT no header das requisições: `Authorization: Bearer <token>`.
 
-### 🔑 Autenticação & Usuários
-- `POST /api/auth/register` - Cadastro de novos usuários (Jogadores).
-- `POST /api/auth/login` - Login que retorna o token JWT.
-- `GET /api/auth/me` - Retorna o perfil completo do usuário logado (nome, função, telefone).
-
-### ⚽ Partidas (Rachas)
-- `GET /api/matches` - Listagem geral de partidas cadastradas.
-- `POST /api/matches` - Criação de uma nova partida (Exclusivo para `ADMIN`).
-- `GET /api/matches/{id}` - Detalhes específicos de uma partida com rateio calculado.
-- `DELETE /api/matches/{id}` - Exclusão de partida (Exclusivo para `ADMIN`).
-
-### 📝 Presenças (Check-in)
-- `POST /api/attendances/{playerId}/{matchId}?phone={telefone}` - Registra o check-in do jogador na partida (solicita ou atualiza o telefone do jogador).
-- `DELETE /api/attendances/{playerId}/{matchId}` - Cancela a presença do jogador na partida.
+| Tipo | Rota | Descrição | Acesso |
+| :--- | :--- | :--- | :--- |
+| **POST** | `/api/auth/register` | Cadastro de novos jogadores | Público |
+| **POST** | `/api/auth/login` | Login com geração de Token JWT | Público |
+| **GET** | `/api/auth/me` | Detalhes do perfil autenticado | Autenticado |
+| **GET** | `/api/matches` | Listagem cronológica de rachas | Autenticado |
+| **POST** | `/api/matches` | Criação de novos rachas | Exclusivo `ADMIN` |
+| **GET** | `/api/matches/{id}` | Informações e rateio de uma partida | Autenticado |
+| **DELETE**| `/api/matches/{id}` | Exclusão de uma partida | Exclusivo `ADMIN` |
+| **POST** | `/api/attendances/{playerId}/{matchId}?phone=...` | Confirmar check-in informando telefone | Autenticado |
+| **DELETE**| `/api/attendances/{playerId}/{matchId}` | Cancelar check-in (recalcula o rateio) | Autenticado |
