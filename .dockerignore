@@ -1,0 +1,7 @@
+target/
+.git/
+.idea/
+.mvn/wrapper/maven-wrapper.jar
+documentos_entrega/
+*.md
+*.pdf
