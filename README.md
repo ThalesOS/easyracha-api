@@ -1,183 +1,143 @@
 <div align="center">
 
-# 🟠⚽ EasyRacha API - Spring Boot & JPA
+# 🟠⚽ EasyRacha API — Spring Boot & JPA
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.5-brightgreen)
 
-Uma API RESTful desenvolvida em **Java** com **Spring Boot** para gerenciar partidas de futebol ("rachas"), controlar a confirmação de presença (check-in) dos jogadores e automatizar o cálculo do rateio financeiro de forma transparente e segura.  
-Ideal para demonstrar a construção de um backend robusto com **arquitetura em camadas**, **segurança JWT stateless** e **persistência em MySQL**.
-
-</div>
-
----
-
-### ✍🏻 Autor
-
-<div align="center">
-  <img src="https://avatars.githubusercontent.com/u/174385896?v=4" width="200" style="border-radius:50%" alt="Foto de Thales Oliveira"/>
-</div>
-
-<div align="center">
-
-👋 Olá, sou **Thales Oliveira**  
-
-📍 Campina Grande, Paraíba  
-🎓 ADS - UniFacisa (2° Semestre)  
-💼 [LinkedIn](https://www.linkedin.com/in/thalesoliveiras)  
+API RESTful desenvolvida em **Java 21** com **Spring Boot 3.4.5** para gerenciamento de partidas de futebol ("rachas"), controle de check-in de jogadores, sorteio de times, gestão de pagamentos e cálculo dinâmico de rateio financeiro.
 
 </div>
 
 ---
 
-### ✨ Funcionalidades
+## 👤 Autor
 
-✔️ **Arquitetura em Camadas**: `Controller`, `Service`, `Repository`, `Model`, `Security`  
-✔️ **Autenticação Stateless**: Login, cadastro e controle de perfil (`ADMIN`/`PLAYER`) via **JWT (JSON Web Token)**  
-✔️ **Gerenciamento de Rachas**: CRUD completo de partidas com controle de data, hora e custo da quadra (Exclusivo para `ADMIN`)  
-✔️ **Check-in Inteligente**: Confirmação de presença do jogador na partida exigindo telefone/WhatsApp de contato  
-✔️ **Privacidade de Dados**: Exibição dos números de contato dos jogadores na lista de rateio de forma restrita, visível **apenas** para administradores (`ADMIN`)  
-✔️ **Controle de Lotação**: Bloqueio automático de novas presenças assim que a partida atinge o limite máximo de vagas definido  
-✔️ **Divisão de Custos Dinâmica**: Cálculo automático e em tempo real do rateio financeiro individual da partida  
-✔️ **Estatísticas Pessoais**: Contador de partidas jogadas e dashboard financeiro no perfil do usuário  
+- **Thales de Oliveira Silva** — ADS — UNIFACISA (Campina Grande - PB)
+- GitHub Back-end: `https://github.com/ThalesOS/easyracha-api`
 
 ---
 
-### 🛠️ Tecnologias
+## ✨ Funcionalidades Implementadas
 
-| Tecnologia            | Finalidade                                                 |
-| --------------------- | ---------------------------------------------------------- |
-| **Java 17**           | Linguagem de programação principal                         |
-| **Spring Boot 3**     | Framework para construção da API RESTful                   |
-| **Spring Security**   | Controle de acesso, CORS e segurança de endpoints           |
-| **JSON Web Token**    | Autenticação stateless baseada em tokens criptografados    |
-| **Spring Data JPA**   | Mapeamento objeto-relacional e queries com o banco         |
-| **MySQL 8**           | Banco de dados físico para produção/persistência           |
-| **H2 Database**       | Banco de dados em memória para desenvolvimento e testes    |
-| **Lombok**            | Redução de código boilerplate (Getters, Setters, etc.)     |
+- **Autenticação & Segurança Stateless (JWT):** cadastro (`POST /api/auth/register`), login (`POST /api/auth/login`) e perfil autenticado (`GET /api/auth/me`) com vínculo automático `User ↔ Player`.
+- **Controle de Acesso por Papel (`ADMIN` e `PLAYER`):** apenas organizadores (`ADMIN`) criam/editam/encerram/excluem rachas e confirmam pagamentos; jogadores (`PLAYER`) confirmam e cancelam apenas a própria presença.
+- **Gestão de Rachas:** criação com local, modalidade (`sport`), data/hora, custo da quadra, limite de vagas, chave PIX (`pixKey`) e encerramento/reabertura (`finished`).
+- **Check-in com Validações:** bloqueio automático contra check-in duplicado, partida lotada ou partida encerrada, além de atualização de telefone/WhatsApp.
+- **Rateio Real e Transparente (`GET /api/matches/{id}/rateio`):** divide o valor da quadra apenas entre jogadores confirmados do tipo `CASUAL` (isentando `MONTHLY`), calcula total arrecadado (`collected`) com base nos pagamentos confirmados (`paid`), lista pendentes e protege telefones de terceiros para usuários não-admin.
+- **Sorteio de Times (`GET /api/matches/{id}/teams`):** divide os jogadores confirmados em **Time A** e **Time B**.
+- **Indicadores (`GET /api/matches/analytics`):** consolida total de rachas, abertos/encerrados, presenças, custo total e arrecadação.
+- **Documentação Interativa OpenAPI/Swagger:** disponível em `/swagger-ui.html`.
 
 ---
 
-### 🛠️ Arquitetura do Sistema
+## 🛠️ Stack Tecnológica
 
-O sistema é estruturado em três camadas distintas para garantir a manutenibilidade e separação de conceitos:
-
-```mermaid
-graph TD
-    subgraph Client ["Client Side (Mobile-First Web)"]
-        FE["React + Vite App (Port 3000)"]
-        Context["AuthContext (JWT Status & State)"]
-    end
-
-    subgraph Server ["Server Side (Spring Boot REST API)"]
-        Security["Spring Security + JWT Filter (Port 8080)"]
-        Controllers["REST Controllers (Auth, Match, Attendance, Player)"]
-        Services["Business Logic Services"]
-        Repositories["Spring Data JPA Repositories"]
-    end
-
-    subgraph Data ["Data Persistence Layer"]
-        DB[("MySQL Database (Port 3306)")]
-    end
-
-    FE -->|HTTP Requests with JWT Bearer Token| Security
-    Security --> Controllers
-    Controllers --> Services
-    Services --> Repositories
-    Repositories -->|JDBC/Hibernate| DB
-    Context -.-> FE
-```
+| Tecnologia | Versão / Finalidade |
+| :--- | :--- |
+| **Java** | JDK 21 (compatível com JDK 23 em runtime local) |
+| **Spring Boot** | 3.4.5 (Web, Data JPA, Security, Validation) |
+| **JJWT (`io.jsonwebtoken`)** | 0.12.6 — Tokens JWT HMAC-SHA256 |
+| **MySQL 8 / H2** | Persistência em produção (`prod`) e banco em memória (`dev`/testes) |
+| **SpringDoc OpenAPI** | 2.8.8 — Swagger UI |
+| **JUnit 5 + Mockito + MockMvc** | Testes unitários e de integração |
+| **Docker / Docker Compose** | Empacotamento e execução containerizada |
 
 ---
 
-### 📊 Modelo de Dados (DER)
+## 📊 Modelo de Dados
 
-Abaixo está o Diagrama de Entidade-Relacionamento que sustenta o banco de dados `easyracha_db`:
-
-```mermaid
-erDiagram
-    USERS {
-        Long id PK
-        String username UK
-        String password
-    }
-    ROLES {
-        Long id PK
-        String name UK
-    }
-    PLAYERS {
-        Long id PK
-        String name
-        String phone
-        String position
-        Integer age
-        Double evaluation
-        Long user_id FK
-    }
-    MATCHES {
-        Long id PK
-        String description
-        LocalDate date
-        LocalTime time
-        Double court_cost
-        Integer max_players
-        Boolean finished
-    }
-    ATTENDANCES {
-        Long id PK
-        Long player_id FK
-        Long match_id FK
-        Boolean confirmed
-    }
-
-    USERS ||--|{ ROLES : "has roles"
-    USERS ||--|| PLAYERS : "is associated with"
-    PLAYERS ||--|{ ATTENDANCES : "registers"
-    MATCHES ||--|{ ATTENDANCES : "contains"
-```
+- **users**: `id`, `name`, `email` (único), `password` (BCrypt), `role` (`ADMIN` \| `PLAYER`), `player_id` (FK opcional 1:1 para `players`)
+- **players**: `id`, `name`, `phone`, `type` (`CASUAL` \| `MONTHLY`)
+- **matches**: `id`, `location`, `sport`, `date_time`, `court_cost`, `max_players`, `pix_key`, `finished`, `creator_name`
+- **attendances**: `id`, `player_id` (FK), `match_id` (FK), `confirmed`, `paid`
 
 ---
 
-### ⚙️ Como Executar o Projeto
+## ⚙️ Instalação, Configuração e Execução
 
-#### 1. Requisitos Prévios
-- Java JDK 17 instalado.
-- MySQL rodando localmente (para perfil `prod`).
+### 1. Pré-requisitos
+- **Java JDK 21+** (ou Docker / Docker Compose)
+- **MySQL 8+** (apenas caso rode com perfil `prod` sem Docker)
 
-#### 2. Configuração do MySQL
-Certifique-se de que a sua instância local do MySQL está configurada de acordo com as propriedades em `src/main/resources/application.yml`:
-- **Database:** `easyracha_db` (criada automaticamente caso inexistente)
-- **Usuário:** `root`
-- **Senha:** `root`
+### 2. Variáveis de Ambiente
 
-#### 3. Executando por Scripts Rápidos
-Adicionamos scripts utilitários na raiz do projeto para facilitar o desenvolvimento:
-- Run H2 (Em Memória): Executa o script `run.bat`
-- Run MySQL (Produção): Executa o script `run-prod.bat`
-- Compilar: Executa o script `compile.bat`
+| Variável | Padrão Local | Descrição |
+| :--- | :--- | :--- |
+| `PORT` | `8080` | Porta HTTP do servidor |
+| `SPRING_PROFILES_ACTIVE` | `prod` | `dev` (H2 em memória) ou `prod` (MySQL) |
+| `DB_URL` | `jdbc:mysql://localhost:3306/easyracha_db?...` | URL JDBC do MySQL |
+| `DB_USERNAME` | `root` | Usuário do banco |
+| `DB_PASSWORD` | `8609` | Senha do banco |
+| `JWT_SECRET` | *(chave padrão de dev)* | Segredo HMAC-SHA256 (>= 32 chars em produção) |
+| `JWT_EXPIRATION` | `86400000` | Expiração do JWT em ms (24h) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173` | Origens permitidas no CORS (separadas por vírgula) |
 
-Ou via terminal convencional:
+### 3. Executando Localmente com Maven Wrapper
+
+**Modo DEV (H2 em memória — não precisa de MySQL):**
 ```bash
-# Perfil MySQL (Prod)
-./mvnw spring-boot:run -Dspring-boot.run.profiles=prod
+# Windows (PowerShell/CMD)
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev
 
-# Perfil H2 (Dev)
+# Linux/macOS
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
+**Modo PROD (MySQL local) ou scripts rápidos Windows:**
+- `run.bat` — executa no perfil `dev` (H2)
+- `run-prod.bat` — executa no perfil `prod` (MySQL)
+- `compile.bat` — compila o projeto
+- `package.bat` — gera o `.jar` executável em `target/`
+
+**Dados Iniciais (Seed Automático):** ao iniciar com o banco vazio, o [DataInitializer](src/main/java/br/com/thales/easyracha/config/DataInitializer.java) cria 6 jogadores/usuários e 3 partidas (2 abertas e 1 encerrada) para demonstração imediata:
+- **Organizador (`ADMIN`):** `thales@easyracha.com` / `123456`
+- **Jogador (`PLAYER`):** `carlos@easyracha.com` / `123456`
+
+### 4. Executando com Docker Compose (API + MySQL)
+```bash
+docker compose up --build -d
+```
+A API ficará acessível em `http://localhost:8080`, com Swagger em `http://localhost:8080/swagger-ui.html` e healthcheck em `http://localhost:8080/api/health`.
+
 ---
 
-### 📡 Endpoints da API
+## 🧪 Executando os Testes
 
-A autenticação é feita via Bearer Token JWT no header das requisições: `Authorization: Bearer <token>`.
+Os testes utilizam `@ActiveProfiles("dev")` com H2 em memória (sem necessidade de banco externo):
+```bash
+.\mvnw.cmd clean test
+```
+Documentação completa dos cenários e evidências em [TestCasePlan.md](TestCasePlan.md).
 
-| Tipo | Rota | Descrição | Acesso |
+---
+
+## 📡 Principais Endpoints da API
+
+| Método | Rota | Descrição | Acesso |
 | :--- | :--- | :--- | :--- |
-| **POST** | `/api/auth/register` | Cadastro de novos jogadores | Público |
-| **POST** | `/api/auth/login` | Login com geração de Token JWT | Público |
-| **GET** | `/api/auth/me` | Detalhes do perfil autenticado | Autenticado |
-| **GET** | `/api/matches` | Listagem cronológica de rachas | Autenticado |
-| **POST** | `/api/matches` | Criação de novos rachas | Exclusivo `ADMIN` |
-| **GET** | `/api/matches/{id}` | Informações e rateio de uma partida | Autenticado |
-| **DELETE**| `/api/matches/{id}` | Exclusão de uma partida | Exclusivo `ADMIN` |
-| **POST** | `/api/attendances/{playerId}/{matchId}?phone=...` | Confirmar check-in informando telefone | Autenticado |
-| **DELETE**| `/api/attendances/{playerId}/{matchId}` | Cancelar check-in (recalcula o rateio) | Autenticado |
+| `GET` | `/api/health` | Status da aplicação | Público |
+| `POST` | `/api/auth/register` | Cadastro de usuário e jogador | Público |
+| `POST` | `/api/auth/login` | Autenticação e retorno do JWT | Público |
+| `GET` | `/api/auth/me` | Dados do usuário logado e `playerId` | Autenticado |
+| `GET` | `/api/matches` | Lista rachas ordenados por data | Autenticado |
+| `GET` | `/api/matches/analytics` | Indicadores financeiros e de partidas | Autenticado |
+| `POST` | `/api/matches` | Cria novo racha | `ADMIN` |
+| `PUT` | `/api/matches/{id}` | Atualiza dados de um racha | `ADMIN` |
+| `PATCH` | `/api/matches/{id}/finish?finished=true` | Encerra ou reabre um racha | `ADMIN` |
+| `DELETE` | `/api/matches/{id}` | Remove um racha | `ADMIN` |
+| `GET` | `/api/matches/{id}/rateio` | Rateio detalhado, confirmados e pendentes | Autenticado |
+| `GET` | `/api/matches/{id}/teams` | Sorteia Time A e Time B | Autenticado |
+| `POST` | `/api/attendances/{playerId}/{matchId}?phone=...` | Confirma check-in | Autenticado |
+| `PATCH` | `/api/attendances/{attendanceId}/payment?paid=true` | Marca/desmarca pagamento | `ADMIN` |
+| `DELETE` | `/api/attendances/{attendanceId}` | Cancela check-in | Próprio ou `ADMIN` |
+
+---
+
+## 🔧 Manutenção e Boas Práticas
+
+- **Atualizar dependências / build:** rodar `.\mvnw.cmd clean package` antes de deploy.
+- **Alterar segredo JWT em produção:** nunca reutilize a chave padrão de desenvolvimento; configure `JWT_SECRET` via variável de ambiente no provedor (Render/Railway/Docker).
+- **CORS em produção:** inclua a URL do front-end publicado na variável `CORS_ALLOWED_ORIGINS`.
+- **Logs e diagnóstico:** cheque `/api/health` e os logs do container/JVM para validar conexão JDBC e migração automática JPA (`ddl-auto: update`).
