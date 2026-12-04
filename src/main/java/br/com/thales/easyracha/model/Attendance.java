@@ -5,7 +5,9 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Entity
 @Data
@@ -27,9 +29,13 @@ public class Attendance {
     @NotNull
     @JoinColumn(name = "match_id", nullable = false)
     @JsonBackReference
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Match match;
 
     @NotNull
     @Column(nullable = false)
     private Boolean confirmed = false;
+
+    private Boolean paid = false;
 }

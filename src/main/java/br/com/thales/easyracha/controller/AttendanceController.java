@@ -70,6 +70,17 @@ public class AttendanceController {
     }
 
     /**
+     * Marca ou desmarca o pagamento de uma presença confirmada (apenas ADMIN).
+     * PATCH /api/attendances/{attendanceId}/payment?paid=true
+     */
+    @PatchMapping("/{attendanceId}/payment")
+    public ResponseEntity<Attendance> updatePayment(
+            @PathVariable Long attendanceId,
+            @RequestParam(defaultValue = "true") boolean paid) {
+        return ResponseEntity.ok(attendanceService.togglePayment(attendanceId, paid));
+    }
+
+    /**
      * Lista todas as presenças de uma partida.
      * GET /api/attendances/match/{matchId}
      */

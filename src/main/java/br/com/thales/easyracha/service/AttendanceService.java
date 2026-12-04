@@ -1,11 +1,11 @@
 package br.com.thales.easyracha.service;
 
+import br.com.thales.easyracha.exception.BusinessRuleException;
+import br.com.thales.easyracha.exception.ResourceNotFoundException;
 import br.com.thales.easyracha.model.Attendance;
 import br.com.thales.easyracha.repository.AttendanceRepository;
 import br.com.thales.easyracha.repository.MatchRepository;
 import br.com.thales.easyracha.repository.PlayerRepository;
-import br.com.thales.easyracha.exception.ResourceNotFoundException;
-import br.com.thales.easyracha.exception.BusinessRuleException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -31,6 +31,10 @@ public class AttendanceService {
         var match = matchRepository.findById(matchId)
                 .orElseThrow(() -> new ResourceNotFoundException("Partida não encontrada com o ID: " + matchId));
 
+        if (Boolean.TRUE.equals(match.getFinished())) {
+            throw new BusinessRuleException("Esta partida já foi encerrada.");
+        }
+
         // Impede check-in duplicado
         if (attendanceRepository.existsByPlayerIdAndMatchId(playerId, matchId)) {
             throw new BusinessRuleException("Jogador já confirmou presença nesta partida.");
@@ -51,7 +55,14 @@ public class AttendanceService {
         attendance.setPlayer(player);
         attendance.setMatch(match);
         attendance.setConfirmed(true);
+        attendance.setPaid(false);
 
+        return attendanceRepository.save(attendance);
+    }
+
+    public Attendance togglePayment(Long attendanceId, boolean paid) {
+        Attendance attendance = findById(attendanceId);
+        attendance.setPaid(paid);
         return attendanceRepository.save(attendance);
     }
 
