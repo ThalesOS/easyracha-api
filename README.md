@@ -15,7 +15,19 @@ API RESTful desenvolvida em **Java 21** com **Spring Boot 3.4.5** para gerenciam
 ## 👤 Autor
 
 - **Thales de Oliveira Silva** — ADS — UNIFACISA (Campina Grande - PB)
-- GitHub Back-end: `https://github.com/ThalesOS/easyracha-api`
+- **GitHub Back-end:** `https://github.com/ThalesOS/easyracha-api`
+- **GitHub Front-end:** `https://github.com/ThalesOS/easyracha-front`
+
+---
+
+## 🌐 Aplicação Implantada (Produção)
+
+- **Aplicação Web (Vercel):** https://easyracha-front.vercel.app
+- **API REST (Render):** https://easyracha-api.onrender.com
+- **Swagger UI (Produção):** https://easyracha-api.onrender.com/swagger-ui.html
+- **Healthcheck:** https://easyracha-api.onrender.com/api/health
+
+> *Nota sobre o plano gratuito do Render:* após 15 minutos sem uso, o servidor entra em modo de espera e leva ~40–50 segundos para responder na primeira requisição (o front-end envia um ping automático em `/api/health` ao abrir a tela de login e aguarda até 65s).
 
 ---
 
