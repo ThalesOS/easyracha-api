@@ -4,6 +4,7 @@ import br.com.thales.easyracha.dto.AuthResponse;
 import br.com.thales.easyracha.dto.LoginRequest;
 import br.com.thales.easyracha.dto.RegisterRequest;
 import br.com.thales.easyracha.dto.UserProfileResponse;
+import br.com.thales.easyracha.exception.BusinessRuleException;
 import br.com.thales.easyracha.model.Player;
 import br.com.thales.easyracha.model.PlayerType;
 import br.com.thales.easyracha.model.User;
@@ -33,7 +34,7 @@ public class AuthService {
      */
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.email())) {
-            throw new RuntimeException("E-mail já cadastrado: " + request.email());
+            throw new BusinessRuleException("E-mail já cadastrado: " + request.email());
         }
 
         // Criação automática do jogador vinculado a este usuário
