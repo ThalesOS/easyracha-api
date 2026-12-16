@@ -1,18 +1,22 @@
 package br.com.thales.easyracha;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import br.com.thales.easyracha.security.JwtAuthFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -28,7 +32,7 @@ class EasyrachaIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private String registerAndGetToken(String name, String email, String role) throws Exception {
+    private Cookie registerAndGetAuthCookie(String name, String email, String role) throws Exception {
         String body = """
                 {
                   "name": "%s",
@@ -39,14 +43,23 @@ class EasyrachaIntegrationTest {
                 """.formatted(name, email, role);
 
         MvcResult result = mockMvc.perform(post("/api/auth/register")
+                        .header("X-Forwarded-Proto", "https")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.token").doesNotExist())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString(JwtAuthFilter.AUTH_COOKIE_NAME + "="),
+                        containsString("HttpOnly"),
+                        containsString("Secure"),
+                        containsString("SameSite=Strict")
+                )))
                 .andReturn();
 
-        JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
-        return json.get("token").asText();
+        Cookie cookie = result.getResponse().getCookie(JwtAuthFilter.AUTH_COOKIE_NAME);
+        assertNotNull(cookie);
+        return cookie;
     }
 
     @Test
@@ -65,17 +78,22 @@ class EasyrachaIntegrationTest {
     }
 
     @Test
-    @DisplayName("Fluxo completo: ADMIN cria racha, PLAYER faz check-in, rateio atualiza e pagamento é marcado")
-    void fullEndToEndFlow() throws Exception {
-        String adminToken = registerAndGetToken("Organizador", "admin@easyracha.com", "ADMIN");
-        String playerToken = registerAndGetToken("Jogador Teste", "player@easyracha.com", "PLAYER");
+    @DisplayName("Fluxo seguro: cookie HttpOnly, check-in sem PII na URL, anti-IDOR, mascaramento de telefone em GET /matches e logout")
+    void fullSecureEndToEndFlow() throws Exception {
+        Cookie adminCookie = registerAndGetAuthCookie("Organizador", "admin@easyracha.com", "ADMIN");
+        Cookie playerCookie = registerAndGetAuthCookie("Jogador Um", "player1@easyracha.com", "PLAYER");
+        Cookie otherPlayerCookie = registerAndGetAuthCookie("Jogador Dois", "player2@easyracha.com", "PLAYER");
+
+        // PLAYER não pode listar diretório completo de jogadores (403 Forbidden)
+        mockMvc.perform(get("/api/players").cookie(playerCookie))
+                .andExpect(status().isForbidden());
 
         // PLAYER não pode criar partida (403 Forbidden)
         String matchPayload = """
                 {
                   "location": "Arena Campina",
                   "sport": "Futebol Society",
-                  "dateTime": "2026-12-10T20:00:00",
+                  "dateTime": "2026-12-20T20:00:00",
                   "courtCost": 280.00,
                   "maxPlayers": 14,
                   "pixKey": "pix@arenacampina.com"
@@ -83,14 +101,14 @@ class EasyrachaIntegrationTest {
                 """;
 
         mockMvc.perform(post("/api/matches")
-                        .header("Authorization", "Bearer " + playerToken)
+                        .cookie(playerCookie)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(matchPayload))
                 .andExpect(status().isForbidden());
 
         // ADMIN cria partida (201 Created)
         MvcResult createResult = mockMvc.perform(post("/api/matches")
-                        .header("Authorization", "Bearer " + adminToken)
+                        .cookie(adminCookie)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(matchPayload))
                 .andExpect(status().isCreated())
@@ -99,44 +117,72 @@ class EasyrachaIntegrationTest {
 
         long matchId = objectMapper.readTree(createResult.getResponse().getContentAsString()).get("id").asLong();
 
-        // PLAYER consulta /api/auth/me para obter seu playerId
-        MvcResult meResult = mockMvc.perform(get("/api/auth/me")
-                        .header("Authorization", "Bearer " + playerToken))
-                .andExpect(status().isOk())
-                .andReturn();
+        // PLAYER não pode tentar fazer check-in informando playerId de outro usuário (anti-IDOR)
+        String idorCheckIn = """
+                {
+                  "matchId": %d,
+                  "playerId": 99999,
+                  "phone": "(83) 99999-0000"
+                }
+                """.formatted(matchId);
 
-        long playerId = objectMapper.readTree(meResult.getResponse().getContentAsString()).get("playerId").asLong();
+        mockMvc.perform(post("/api/attendances")
+                        .cookie(playerCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(idorCheckIn))
+                .andExpect(status().isForbidden());
 
-        // PLAYER faz check-in em seu próprio nome
-        MvcResult checkInResult = mockMvc.perform(post("/api/attendances/" + playerId + "/" + matchId)
-                        .param("phone", "(83) 99999-0000")
-                        .header("Authorization", "Bearer " + playerToken))
+        // PLAYER faz check-in enviando apenas matchId e phone no corpo JSON (playerId derivado do JWT)
+        String checkInBody = """
+                {
+                  "matchId": %d,
+                  "phone": "(83) 99999-1234"
+                }
+                """.formatted(matchId);
+
+        MvcResult checkInResult = mockMvc.perform(post("/api/attendances")
+                        .cookie(playerCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(checkInBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.confirmed").value(true))
                 .andReturn();
 
         long attendanceId = objectMapper.readTree(checkInResult.getResponse().getContentAsString()).get("id").asLong();
 
-        // Consulta rateio (1 CASUAL confirmado => R$ 280,00 por pessoa, R$ 0,00 arrecadado)
-        mockMvc.perform(get("/api/matches/" + matchId + "/rateio")
-                        .header("Authorization", "Bearer " + playerToken))
+        // Outro PLAYER consultando GET /api/matches/{id} deve receber o telefone mascarado (OWASP API3)
+        mockMvc.perform(get("/api/matches/" + matchId)
+                        .cookie(otherPlayerCookie))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.costPerPerson").value(280.00))
-                .andExpect(jsonPath("$.collected").value(0.00))
-                .andExpect(jsonPath("$.confirmedCount").value(1));
+                .andExpect(jsonPath("$.attendances[0].player.phone").value("(**) *****-1234"));
+
+        // ADMIN consultando GET /api/matches/{id} vê o telefone completo
+        mockMvc.perform(get("/api/matches/" + matchId)
+                        .cookie(adminCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.attendances[0].player.phone").value("(83) 99999-1234"));
 
         // ADMIN marca pagamento como confirmado
         mockMvc.perform(patch("/api/attendances/" + attendanceId + "/payment")
                         .param("paid", "true")
-                        .header("Authorization", "Bearer " + adminToken))
+                        .cookie(adminCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paid").value(true));
 
         // Rateio passa a refletir R$ 280,00 arrecadado
         mockMvc.perform(get("/api/matches/" + matchId + "/rateio")
-                        .header("Authorization", "Bearer " + adminToken))
+                        .cookie(adminCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.collected").value(280.00))
                 .andExpect(jsonPath("$.remainingAmount").value(0.00));
+
+        // Logout limpa cookie HttpOnly
+        mockMvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString(JwtAuthFilter.AUTH_COOKIE_NAME + "="),
+                        containsString("Max-Age=0"),
+                        containsString("HttpOnly")
+                )));
     }
 }
