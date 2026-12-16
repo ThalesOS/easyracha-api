@@ -1,9 +1,15 @@
 package br.com.thales.easyracha.controller;
 
+import br.com.thales.easyracha.dto.CheckInRequest;
+import br.com.thales.easyracha.dto.MatchResponse.AttendanceSummary;
 import br.com.thales.easyracha.model.Attendance;
+import br.com.thales.easyracha.model.Player;
 import br.com.thales.easyracha.model.Role;
 import br.com.thales.easyracha.model.User;
 import br.com.thales.easyracha.service.AttendanceService;
+import br.com.thales.easyracha.service.AuthService;
+import br.com.thales.easyracha.service.MatchService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -13,35 +19,43 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/attendances")
-@CrossOrigin(origins = "*")
 public class AttendanceController {
 
     private final AttendanceService attendanceService;
+    private final AuthService authService;
+    private final MatchService matchService;
 
-    public AttendanceController(AttendanceService attendanceService) {
+    public AttendanceController(AttendanceService attendanceService,
+                                AuthService authService,
+                                MatchService matchService) {
         this.attendanceService = attendanceService;
+        this.authService = authService;
+        this.matchService = matchService;
     }
 
     /**
-     * Confirma presença de um jogador em uma partida.
-     * Qualquer usuário autenticado pode fazer check-in.
-     * Jogadores comuns só podem confirmar presença para si mesmos.
-     * POST /api/attendances/{playerId}/{matchId}
+     * Confirma presença em uma partida via corpo JSON (sem PII na URL).
+     * Para usuários não-ADMIN, o playerId é derivado exclusivamente do token JWT.
+     * POST /api/attendances
      */
-    @PostMapping("/{playerId}/{matchId}")
+    @PostMapping
     public ResponseEntity<?> checkIn(
-            @PathVariable Long playerId, 
-            @PathVariable Long matchId,
-            @RequestParam(required = false) String phone,
+            @Valid @RequestBody CheckInRequest request,
             @AuthenticationPrincipal User currentUser) {
-        // Regra de segurança: se o usuário não for ADMIN e estiver tentando se inscrever usando o playerId de outro jogador
+        Player ownPlayer = authService.ensurePlayerLinked(currentUser);
+        Long effectivePlayerId = ownPlayer.getId();
+
         if (currentUser.getRole() != Role.ADMIN) {
-            if (currentUser.getPlayer() == null || !currentUser.getPlayer().getId().equals(playerId)) {
+            if (request.playerId() != null && !request.playerId().equals(ownPlayer.getId())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body("Acesso negado: Você só pode confirmar presença para si mesmo.");
             }
+        } else if (request.playerId() != null) {
+            effectivePlayerId = request.playerId();
         }
-        return ResponseEntity.ok(attendanceService.checkIn(playerId, matchId, phone));
+
+        Attendance saved = attendanceService.checkIn(effectivePlayerId, request.matchId(), request.phone());
+        return ResponseEntity.ok(matchService.toAttendanceSummary(saved, currentUser));
     }
 
     /**
@@ -55,10 +69,9 @@ public class AttendanceController {
             @AuthenticationPrincipal User currentUser) {
         Attendance attendance = attendanceService.findById(attendanceId);
 
-        // Regra de segurança: se o usuário não for ADMIN e tentar cancelar a presença de outro jogador
         if (currentUser.getRole() != Role.ADMIN) {
-            if (currentUser.getPlayer() == null || 
-                attendance.getPlayer() == null || 
+            if (currentUser.getPlayer() == null ||
+                attendance.getPlayer() == null ||
                 !attendance.getPlayer().getId().equals(currentUser.getPlayer().getId())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body("Acesso negado: Você só pode cancelar sua própria presença.");
@@ -74,18 +87,25 @@ public class AttendanceController {
      * PATCH /api/attendances/{attendanceId}/payment?paid=true
      */
     @PatchMapping("/{attendanceId}/payment")
-    public ResponseEntity<Attendance> updatePayment(
+    public ResponseEntity<AttendanceSummary> updatePayment(
             @PathVariable Long attendanceId,
-            @RequestParam(defaultValue = "true") boolean paid) {
-        return ResponseEntity.ok(attendanceService.togglePayment(attendanceId, paid));
+            @RequestParam(defaultValue = "true") boolean paid,
+            @AuthenticationPrincipal User currentUser) {
+        Attendance updated = attendanceService.togglePayment(attendanceId, paid);
+        return ResponseEntity.ok(matchService.toAttendanceSummary(updated, currentUser));
     }
 
     /**
-     * Lista todas as presenças de uma partida.
+     * Lista todas as presenças de uma partida com telefones devidamente mascarados.
      * GET /api/attendances/match/{matchId}
      */
     @GetMapping("/match/{matchId}")
-    public ResponseEntity<List<Attendance>> listByMatch(@PathVariable Long matchId) {
-        return ResponseEntity.ok(attendanceService.listByMatch(matchId));
+    public ResponseEntity<List<AttendanceSummary>> listByMatch(
+            @PathVariable Long matchId,
+            @AuthenticationPrincipal User currentUser) {
+        List<AttendanceSummary> result = attendanceService.listByMatch(matchId).stream()
+                .map(a -> matchService.toAttendanceSummary(a, currentUser))
+                .toList();
+        return ResponseEntity.ok(result);
     }
 }
