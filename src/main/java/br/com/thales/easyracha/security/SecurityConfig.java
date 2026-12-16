@@ -54,7 +54,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                 // Endpoints públicos
-                .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
+                .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/logout").permitAll()
                 .requestMatchers("/api/health").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
@@ -65,7 +65,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/matches/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/matches/**").hasRole("ADMIN")
 
-                // Apenas ADMIN pode criar, editar e deletar jogadores
+                // Apenas ADMIN pode listar todos, criar, editar e deletar jogadores
+                .requestMatchers(HttpMethod.GET, "/api/players").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/players").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/players/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/players/**").hasRole("ADMIN")
@@ -73,7 +74,7 @@ public class SecurityConfig {
                 // Apenas ADMIN pode confirmar pagamento de uma presença
                 .requestMatchers(HttpMethod.PATCH, "/api/attendances/*/payment").hasRole("ADMIN")
 
-                // Leitura de partidas e jogadores: qualquer autenticado
+                // Leitura de partidas e próprio jogador: qualquer autenticado
                 .requestMatchers(HttpMethod.GET, "/api/matches/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/players/**").authenticated()
 
@@ -103,7 +104,8 @@ public class SecurityConfig {
         configuration.setAllowedOriginPatterns(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-        configuration.setExposedHeaders(List.of("Authorization"));
+        configuration.setExposedHeaders(List.of("Authorization", "Set-Cookie"));
+        configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
