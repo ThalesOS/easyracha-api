@@ -1,6 +1,7 @@
 package br.com.thales.easyracha.controller;
 
 import br.com.thales.easyracha.dto.AnalyticsResponse;
+import br.com.thales.easyracha.dto.MatchResponse;
 import br.com.thales.easyracha.dto.RateioResponse;
 import br.com.thales.easyracha.dto.TeamDrawResponse;
 import br.com.thales.easyracha.model.Match;
@@ -16,7 +17,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/matches")
-@CrossOrigin(origins = "*")
 public class MatchController {
 
     private final MatchService matchService;
@@ -26,18 +26,20 @@ public class MatchController {
     }
 
     @PostMapping
-    public ResponseEntity<Match> create(@Valid @RequestBody Match match, @AuthenticationPrincipal User currentUser) {
+    public ResponseEntity<MatchResponse> create(@Valid @RequestBody Match match,
+                                                @AuthenticationPrincipal User currentUser) {
         if (currentUser != null) {
             match.setCreatorName(currentUser.getName());
         } else {
             match.setCreatorName("Administrador");
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(matchService.create(match));
+        Match created = matchService.create(match);
+        return ResponseEntity.status(HttpStatus.CREATED).body(matchService.toMatchResponse(created, currentUser));
     }
 
     @GetMapping
-    public ResponseEntity<List<Match>> listAll() {
-        return ResponseEntity.ok(matchService.listAll());
+    public ResponseEntity<List<MatchResponse>> listAll(@AuthenticationPrincipal User currentUser) {
+        return ResponseEntity.ok(matchService.listAllResponses(currentUser));
     }
 
     @GetMapping("/analytics")
@@ -46,19 +48,25 @@ public class MatchController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Match> findById(@PathVariable Long id) {
-        return ResponseEntity.ok(matchService.findById(id));
+    public ResponseEntity<MatchResponse> findById(@PathVariable Long id,
+                                                  @AuthenticationPrincipal User currentUser) {
+        return ResponseEntity.ok(matchService.findResponseById(id, currentUser));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Match> update(@PathVariable Long id, @Valid @RequestBody Match match) {
-        return ResponseEntity.ok(matchService.update(id, match));
+    public ResponseEntity<MatchResponse> update(@PathVariable Long id,
+                                                @Valid @RequestBody Match match,
+                                                @AuthenticationPrincipal User currentUser) {
+        Match updated = matchService.update(id, match);
+        return ResponseEntity.ok(matchService.toMatchResponse(updated, currentUser));
     }
 
     @PatchMapping("/{id}/finish")
-    public ResponseEntity<Match> setFinished(@PathVariable Long id,
-                                             @RequestParam(defaultValue = "true") boolean finished) {
-        return ResponseEntity.ok(matchService.setFinished(id, finished));
+    public ResponseEntity<MatchResponse> setFinished(@PathVariable Long id,
+                                                     @RequestParam(defaultValue = "true") boolean finished,
+                                                     @AuthenticationPrincipal User currentUser) {
+        Match updated = matchService.setFinished(id, finished);
+        return ResponseEntity.ok(matchService.toMatchResponse(updated, currentUser));
     }
 
     @DeleteMapping("/{id}")

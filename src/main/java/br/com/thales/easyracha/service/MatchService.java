@@ -1,6 +1,9 @@
 package br.com.thales.easyracha.service;
 
 import br.com.thales.easyracha.dto.AnalyticsResponse;
+import br.com.thales.easyracha.dto.MatchResponse;
+import br.com.thales.easyracha.dto.MatchResponse.AttendanceSummary;
+import br.com.thales.easyracha.dto.MatchResponse.PlayerSummary;
 import br.com.thales.easyracha.dto.RateioResponse;
 import br.com.thales.easyracha.dto.RateioResponse.ParticipantSummary;
 import br.com.thales.easyracha.dto.TeamDrawResponse;
@@ -49,6 +52,63 @@ public class MatchService {
         List<Match> matches = matchRepository.findAll();
         matches.sort(Comparator.comparing(Match::getDateTime));
         return matches;
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatchResponse> listAllResponses(User currentUser) {
+        return listAll().stream()
+                .map(match -> toMatchResponse(match, currentUser))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public MatchResponse findResponseById(Long id, User currentUser) {
+        return toMatchResponse(findById(id), currentUser);
+    }
+
+    @Transactional(readOnly = true)
+    public MatchResponse toMatchResponse(Match match, User currentUser) {
+        List<Attendance> attendances = attendanceRepository.findByMatchId(match.getId());
+        List<AttendanceSummary> summaries = attendances.stream()
+                .map(a -> toAttendanceSummary(a, currentUser))
+                .toList();
+
+        long confirmedCount = summaries.stream()
+                .filter(AttendanceSummary::confirmed)
+                .count();
+
+        return new MatchResponse(
+                match.getId(),
+                match.getLocation(),
+                match.getSport(),
+                match.getDateTime(),
+                match.getCourtCost(),
+                match.getMaxPlayers(),
+                match.getPixKey(),
+                Boolean.TRUE.equals(match.getFinished()),
+                match.getCreatorName(),
+                confirmedCount,
+                summaries
+        );
+    }
+
+    public AttendanceSummary toAttendanceSummary(Attendance attendance, User currentUser) {
+        Player player = attendance.getPlayer();
+        PlayerSummary playerSummary = player == null
+                ? null
+                : new PlayerSummary(
+                        player.getId(),
+                        player.getName(),
+                        resolveVisiblePhone(player, currentUser),
+                        player.getType()
+                );
+
+        return new AttendanceSummary(
+                attendance.getId(),
+                Boolean.TRUE.equals(attendance.getConfirmed()),
+                Boolean.TRUE.equals(attendance.getPaid()),
+                playerSummary
+        );
     }
 
     @Transactional(readOnly = true)
@@ -237,7 +297,7 @@ public class MatchService {
         );
     }
 
-    private String resolveVisiblePhone(Player player, User currentUser) {
+    public String resolveVisiblePhone(Player player, User currentUser) {
         String phone = player.getPhone();
         if (phone == null || phone.isBlank() || "Não informado".equalsIgnoreCase(phone)) {
             return "Não informado";
