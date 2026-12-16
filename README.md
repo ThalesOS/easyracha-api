@@ -130,10 +130,11 @@ Documentação completa dos cenários e evidências em [TestCasePlan.md](TestCas
 | Método | Rota | Descrição | Acesso |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | Status da aplicação | Público |
-| `POST` | `/api/auth/register` | Cadastro de usuário e jogador | Público |
-| `POST` | `/api/auth/login` | Autenticação e retorno do JWT | Público |
+| `POST` | `/api/auth/register` | Cadastro de usuário e definição do cookie JWT `HttpOnly` | Público |
+| `POST` | `/api/auth/login` | Autenticação e emissão de cookie JWT `HttpOnly; SameSite=Strict` | Público |
+| `POST` | `/api/auth/logout` | Encerramento de sessão e limpeza do cookie JWT | Público |
 | `GET` | `/api/auth/me` | Dados do usuário logado e `playerId` | Autenticado |
-| `GET` | `/api/matches` | Lista rachas ordenados por data | Autenticado |
+| `GET` | `/api/matches` | Lista rachas com telefones protegidos por perfil (DTO seguro) | Autenticado |
 | `GET` | `/api/matches/analytics` | Indicadores financeiros e de partidas | Autenticado |
 | `POST` | `/api/matches` | Cria novo racha | `ADMIN` |
 | `PUT` | `/api/matches/{id}` | Atualiza dados de um racha | `ADMIN` |
@@ -141,7 +142,7 @@ Documentação completa dos cenários e evidências em [TestCasePlan.md](TestCas
 | `DELETE` | `/api/matches/{id}` | Remove um racha | `ADMIN` |
 | `GET` | `/api/matches/{id}/rateio` | Rateio detalhado, confirmados e pendentes | Autenticado |
 | `GET` | `/api/matches/{id}/teams` | Sorteia Time A e Time B | Autenticado |
-| `POST` | `/api/attendances/{playerId}/{matchId}?phone=...` | Confirma check-in | Autenticado |
+| `POST` | `/api/attendances` | Confirma check-in via JSON (`matchId`, `phone`, `playerId` do JWT) | Autenticado |
 | `PATCH` | `/api/attendances/{attendanceId}/payment?paid=true` | Marca/desmarca pagamento | `ADMIN` |
 | `DELETE` | `/api/attendances/{attendanceId}` | Cancela check-in | Próprio ou `ADMIN` |
 
