@@ -42,7 +42,7 @@ public class AuthService {
         Player player = new Player();
         player.setName(request.name());
         player.setPhone("Não informado");
-        player.setType(PlayerType.CASUAL);
+        player.setType(request.playerType() != null ? request.playerType() : PlayerType.CASUAL);
         player = playerRepository.save(player);
 
         User user = new User();
@@ -109,7 +109,8 @@ public class AuthService {
                 user.getRole(),
                 playerId,
                 matchesCount,
-                player.getPhone()
+                player.getPhone(),
+                player.getType()
         );
     }
 }

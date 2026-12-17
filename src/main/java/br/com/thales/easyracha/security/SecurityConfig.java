@@ -59,7 +59,9 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
 
-                // Apenas ADMIN pode criar, editar, finalizar e deletar partidas
+                // Apenas ADMIN pode criar, editar, finalizar, deletar partidas, ver analytics e sortear times
+                .requestMatchers(HttpMethod.GET, "/api/matches/analytics").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/matches/*/teams").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/matches").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/matches/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/matches/**").hasRole("ADMIN")

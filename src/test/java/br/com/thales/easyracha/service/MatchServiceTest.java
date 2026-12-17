@@ -70,7 +70,8 @@ class MatchServiceTest {
         when(attendanceRepository.findByMatchId(1L)).thenReturn(List.of(a1, a2, a3));
         when(playerRepository.findAll()).thenReturn(List.of(casual1, casual2, monthly, pendingPlayer));
 
-        RateioResponse response = matchService.calculateRateioDetails(1L, null);
+        User admin = new User(1L, "Admin", "admin@test.com", "pass", Role.ADMIN, null);
+        RateioResponse response = matchService.calculateRateioDetails(1L, admin);
 
         assertEquals(new BigDecimal("150.00"), response.costPerPerson());
         assertEquals(new BigDecimal("150.00"), response.collected());
@@ -80,7 +81,14 @@ class MatchServiceTest {
         assertEquals(1L, response.monthlyCount());
         assertEquals(1, response.pending().size());
         assertEquals("Lucas Pendente", response.pending().get(0).name());
-        assertEquals("(**) *****-1111", response.confirmed().get(0).phone());
+        assertEquals("(83) 99999-1111", response.confirmed().get(0).phone());
+
+        // Jogador comum não vê arrecadação, pendentes nem telefone completo de terceiros
+        User playerUser = new User(2L, "Bruno", "bruno@test.com", "pass", Role.PLAYER, casual2);
+        RateioResponse playerView = matchService.calculateRateioDetails(1L, playerUser);
+        assertEquals(BigDecimal.ZERO, playerView.collected());
+        assertTrue(playerView.pending().isEmpty());
+        assertEquals("(**) *****-1111", playerView.confirmed().get(0).phone());
     }
 
     @Test
@@ -104,7 +112,6 @@ class MatchServiceTest {
     void shouldReturnZeroCostPerPersonWhenNoCasualConfirmed() {
         when(matchRepository.findById(1L)).thenReturn(Optional.of(sampleMatch));
         when(attendanceRepository.findByMatchId(1L)).thenReturn(List.of());
-        when(playerRepository.findAll()).thenReturn(List.of());
 
         RateioResponse response = matchService.calculateRateioDetails(1L, null);
 

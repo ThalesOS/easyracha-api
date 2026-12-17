@@ -190,18 +190,32 @@ public class MatchService {
 
         BigDecimal remainingAmount = courtCost.subtract(collected).max(BigDecimal.ZERO);
 
+        boolean isAdmin = currentUser != null && currentUser.getRole() == Role.ADMIN;
+
+        BigDecimal visibleCollected = isAdmin ? collected : BigDecimal.ZERO;
+        BigDecimal visibleRemaining = isAdmin ? remainingAmount : BigDecimal.ZERO;
+
         List<ParticipantSummary> confirmedSummaries = confirmedAttendances.stream()
-                .map(a -> toParticipantSummary(a.getId(), a.getPlayer(), Boolean.TRUE.equals(a.getPaid()), currentUser))
+                .map(a -> {
+                    boolean isSelf = currentUser != null
+                            && currentUser.getPlayer() != null
+                            && Objects.equals(currentUser.getPlayer().getId(), a.getPlayer().getId());
+                    boolean visiblePaid = (isAdmin || isSelf) && Boolean.TRUE.equals(a.getPaid());
+                    return toParticipantSummary(a.getId(), a.getPlayer(), visiblePaid, currentUser);
+                })
                 .toList();
 
-        Set<Long> confirmedPlayerIds = confirmedAttendances.stream()
-                .map(a -> a.getPlayer().getId())
-                .collect(Collectors.toSet());
+        List<ParticipantSummary> pendingSummaries = List.of();
+        if (isAdmin) {
+            Set<Long> confirmedPlayerIds = confirmedAttendances.stream()
+                    .map(a -> a.getPlayer().getId())
+                    .collect(Collectors.toSet());
 
-        List<ParticipantSummary> pendingSummaries = playerRepository.findAll().stream()
-                .filter(p -> !confirmedPlayerIds.contains(p.getId()))
-                .map(p -> toParticipantSummary(null, p, false, currentUser))
-                .toList();
+            pendingSummaries = playerRepository.findAll().stream()
+                    .filter(p -> !confirmedPlayerIds.contains(p.getId()))
+                    .map(p -> toParticipantSummary(null, p, false, currentUser))
+                    .toList();
+        }
 
         int openSlots = Math.max(0, maxPlayers - (int) confirmedCount);
 
@@ -211,8 +225,8 @@ public class MatchService {
                 match.getPixKey(),
                 Boolean.TRUE.equals(match.getFinished()),
                 courtCost,
-                collected,
-                remainingAmount,
+                visibleCollected,
+                visibleRemaining,
                 costPerPerson,
                 estimatedCostPerSlot,
                 confirmedCount,
@@ -268,8 +282,11 @@ public class MatchService {
         BigDecimal totalCost = BigDecimal.ZERO;
         BigDecimal totalCollected = BigDecimal.ZERO;
 
+        User systemAdmin = new User();
+        systemAdmin.setRole(Role.ADMIN);
+
         for (Match match : matches) {
-            RateioResponse rateio = calculateRateioDetails(match.getId(), null);
+            RateioResponse rateio = calculateRateioDetails(match.getId(), systemAdmin);
             totalConfirmed += rateio.confirmedCount();
             totalCost = totalCost.add(rateio.courtCost());
             totalCollected = totalCollected.add(rateio.collected());
